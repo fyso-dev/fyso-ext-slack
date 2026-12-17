@@ -139,10 +139,24 @@ function createBridge({root, data = path.join(root, '.data'), port, account, api
   };
 }
 
+// Installed but not configured: a token is missing, so there is nothing to connect.
+const notConfigured = (token, appToken) => !token || !appToken;
+
+// Stay alive without connecting. The process restarts on every exit (process.yaml), so exiting
+// here would loop forever and keep the project from reporting ready.
+function idle() {
+  console.log('Slack not configured: set SLACK_BOT_TOKEN and SLACK_APP_TOKEN in Setup, then restart; bridge idle');
+  const timer = setInterval(() => {}, 2 ** 30);
+  const stop = () => { clearInterval(timer); process.exit(0); };
+  process.once('SIGTERM', stop);
+  process.once('SIGINT', stop);
+}
+
 async function main() {
   const port = projectPort(process.env.FYSO_OMB_PORT);
-  const token = process.env.SLACK_BOT_TOKEN;
-  const appToken = process.env.SLACK_APP_TOKEN;
+  const token = process.env.SLACK_BOT_TOKEN?.trim();
+  const appToken = process.env.SLACK_APP_TOKEN?.trim();
+  if (notConfigured(token, appToken)) return idle();
   if (!appTokenPresent(appToken)) throw Error('Set SLACK_APP_TOKEN in Setup');
   const api = slackApi(token);
   const account = await api('auth.test');
@@ -192,4 +206,4 @@ if (require.main === module) {
     process.exit(1);
   });
 }
-module.exports = {createBridge};
+module.exports = {createBridge, notConfigured};
