@@ -129,6 +129,11 @@ async function main([command, ...args]) {
     return;
   }
   if (command !== 'check' || args.length) throw Error('Usage: tools.cjs check | add <channel-id> <bot-id> | send <channel-id> <message>');
+  // No token at all means Slack was installed but not configured: that is not a failure.
+  if (!process.env.SLACK_BOT_TOKEN?.trim() && !process.env.SLACK_APP_TOKEN?.trim()) {
+    console.log('Slack not configured: skipped (set SLACK_BOT_TOKEN and SLACK_APP_TOKEN to enable it)');
+    return;
+  }
   const {gatewayFile, readGateway} = require('./lib/gateway-state.cjs');
   const errors = await check({
     file, api, appToken: process.env.SLACK_APP_TOKEN, port: process.env.FYSO_OMB_PORT,
