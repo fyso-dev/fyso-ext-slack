@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {createBridge} = require('../extensions/slack/bridge.cjs');
+const {createBridge, notConfigured} = require('../extensions/slack/bridge.cjs');
 const {manage} = require('../extensions/slack/manage.cjs');
 const {editChannel, sendMessage} = require('../extensions/slack/tools.cjs');
 const {uploadAttachments} = require('../extensions/slack/lib/attachments.cjs');
@@ -121,4 +121,11 @@ test('passes the Slack token only to an approved attachment URL and uploads to t
   assert.equal(calls[0][1].redirect, 'error');
   assert.match(calls[1][0], /^http:\/\/127\.0\.0\.1:4567\/api\/files\?/);
   assert.equal(calls[1][1].headers.Authorization, undefined);
+});
+
+test('treats a missing token as not configured, so the bridge idles instead of failing', () => {
+  assert.equal(notConfigured(undefined, undefined), true);
+  assert.equal(notConfigured('xoxb-1', ''), true);
+  assert.equal(notConfigured('', 'xapp-1'), true);
+  assert.equal(notConfigured('xoxb-1', 'xapp-1'), false);
 });
